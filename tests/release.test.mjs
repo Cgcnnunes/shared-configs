@@ -3,7 +3,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { HttpError, prepareRelease, release } from '../scripts/release.mjs';
+import {
+  HttpError,
+  prepareRelease,
+  release,
+  VERIFICATION_ATTEMPTS,
+  VERIFICATION_PAUSE_MS,
+} from '../scripts/release.mjs';
 
 const mockSha = 'a'.repeat(40);
 const mockIntegrity = 'sha512-test-artifact';
@@ -237,7 +243,7 @@ for (const mockResponse of [
 
     assert.deepEqual(
       spyCalls.filter(([program]) => program === 'pause'),
-      [['pause', 5_000]],
+      [['pause', VERIFICATION_PAUSE_MS]],
     );
 
     assert.equal(
@@ -257,17 +263,25 @@ for (const mockResponse of [
   null,
   new HttpError('npm', { status: 503, statusText: 'Service Unavailable' }),
 ]) {
-  test(`publication verification stops after six attempts: ${mockResponse}`, async (t) => {
+  test(`publication verification stops after the last attempt: ${mockResponse}`, async (t) => {
     const input = fixture(t);
     const { mockDependencies, spyCalls, temporary } = mockReleaseDependencies({
-      verificationResponses: Array(6).fill(mockResponse),
+      verificationResponses: Array(VERIFICATION_ATTEMPTS).fill(mockResponse),
     });
 
     await assert.rejects(release(input, mockDependencies));
 
-    assert.equal(spyCalls.filter(([program]) => program === 'GET').length, 8);
+    assert.equal(
+      spyCalls.filter(([program]) => program === 'GET').length,
+      VERIFICATION_ATTEMPTS + 2,
+    );
 
-    assert.equal(spyCalls.filter(([program]) => program === 'pause').length, 5);
+    assert.equal(
+      spyCalls.filter(([program]) => program === 'pause').length,
+      VERIFICATION_ATTEMPTS - 1,
+    );
+
+    assert.ok(VERIFICATION_ATTEMPTS * VERIFICATION_PAUSE_MS >= 600_000);
 
     assert.equal(
       spyCalls.some(([program, operation]) => program === 'git' && operation === 'tag'),

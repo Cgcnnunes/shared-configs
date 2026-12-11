@@ -665,9 +665,10 @@ updates through reviewed PRs; never import a moving Git branch as a shared confi
 
 npm publication and GitHub metadata creation cannot be atomic. If publication succeeds but registry
 verification, tag push or GitHub release creation fails, inspect the failure before retrying. After
-a successful publish, registry verification makes up to six attempts, waiting five seconds between
-attempts when a version is not yet visible or a transient network/timeout, HTTP 408/429 or server
-error occurs. Each request has a 30-second timeout. Authentication errors, malformed responses, and
+a successful publish, registry verification makes up to 40 attempts, waiting 15 seconds between
+attempts (about 10 minutes in total, because npm can take several minutes to show a new version)
+when a version is not yet visible or a transient network/timeout, HTTP 408/429 or server error
+occurs. Each request has a 30-second timeout. Authentication errors, malformed responses, and
 version/integrity mismatches fail immediately. Exhausted retries fail without creating a tag.
 Publication itself is never automatically retried within a job.
 
