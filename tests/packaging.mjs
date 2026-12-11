@@ -155,6 +155,12 @@ import type { Config } from 'prettier';
 const js: Linter.Config[] = createJavaScriptConfig({ globals: { console: 'readonly' } });
 const ts: Linter.Config[] = createTypeScriptConfig({ tsconfigRootDir: '/consumer' });
 const commits: UserConfig = createCommitlintConfig({ appName: 'CONSUMER-APP' });
+const branchCommits: UserConfig = createCommitlintConfig({
+  appName: 'CONSUMER-APP',
+  branch: 'consumer-app-00001',
+});
+// @ts-expect-error A branch is a string.
+createCommitlintConfig({ appName: 'CONSUMER-APP', branch: 42 });
 const format: Config = prettier;
 // @ts-expect-error App names are required.
 createCommitlintConfig({});
@@ -162,7 +168,7 @@ createCommitlintConfig({});
 createTypeScriptConfig({});
 // @ts-expect-error A file selection is an array.
 createJavaScriptConfig({ files: 'src/*.js' });
-export { js, ts, commits, format };
+export { js, ts, commits, branchCommits, format };
 `,
     );
 

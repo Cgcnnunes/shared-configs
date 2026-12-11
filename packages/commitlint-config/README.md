@@ -36,13 +36,35 @@ Rules:
 - Bodies and footers are allowed. Merge/revert/fixup subjects and breaking-change `!` syntax are not
   exempt; use a valid subject and a BREAKING CHANGE footer.
 
-This validates the format, not Git history. It does not allocate numbers, require an increasing
-sequence, name branches, restrict dep to dependency branches, enforce documentation changes or
-install hooks. Keep history- and branch-dependent rules in each app. Merge local inline rules into
-the returned plugin's rules object and merge their rule configuration; do not append a second inline
-plugin, because Commitlint replaces inline entries. See the repository README for the tested
-composition example. Commitlint skips completely empty messages before custom rules run; Git
-normally rejects them.
+To also check commits against the branch they belong to, pass `branch`. The app decides where the
+branch comes from, because a hook, a rebase and a CI pull request run see it differently:
+
+```js
+import { execFileSync } from 'node:child_process';
+import { createCommitlintConfig } from '@cgcnnunes/commitlint-config';
+
+const branch =
+  process.env.COMMIT_BRANCH ??
+  execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+
+export default createCommitlintConfig({ appName: 'READER', branch });
+```
+
+With `branch` set:
+
+- Branch `reader-00042` (lowercase app name, ID 00001-99999) requires scope `READER-00042`; dep is
+  rejected.
+- Branches starting with `dependabot/` require `dep(READER-00000)`.
+- Any other branch, including `main`, is rejected. Do not pass `branch` when linting commits that
+  are already on main.
+
+This validates the format and, optionally, the branch, not Git history. It does not allocate
+numbers, require an increasing sequence, read the branch itself, enforce documentation changes or
+install hooks. Keep history-dependent rules in each app. Merge local inline rules into the returned
+plugin's rules object and merge their rule configuration; do not append a second inline plugin,
+because Commitlint replaces inline entries. See the repository README for the tested composition
+example. Commitlint skips completely empty messages before custom rules run; Git normally rejects
+them.
 
 See the repository README for installation and enforcement examples.
 

@@ -148,6 +148,91 @@ test('enforces the exact 120-character description boundary, not the header or b
   assert.equal((await check(`${prefix}a${'é'.repeat(119)}`)).valid, true);
 });
 
+async function checkOnBranch(message, branch, appName = 'READER') {
+  const config = await load(createCommitlintConfig({ appName, branch }));
+
+  const result = await lint(message, config.rules, {
+    defaultIgnores: config.defaultIgnores,
+    plugins: config.plugins,
+  });
+
+  return { names: result.errors.map((error) => error.name), valid: result.valid };
+}
+
+test('without a branch, any valid ID is accepted', async () => {
+  const config = createCommitlintConfig({ appName: 'READER' });
+
+  assert.deepEqual(Object.keys(config.rules), ['app-subject']);
+
+  assert.equal((await check('feat(READER-00042): add settings')).valid, true);
+});
+
+test('a feature branch requires its own uppercase scope', async () => {
+  assert.equal(
+    (await checkOnBranch('feat(READER-00042): add settings', 'reader-00042')).valid,
+    true,
+  );
+
+  assert.equal(
+    (await checkOnBranch('feat(MY-APP-00007): add settings (#9)', 'my-app-00007', 'MY-APP')).valid,
+    true,
+  );
+
+  assert.deepEqual(await checkOnBranch('feat(READER-00041): add settings', 'reader-00042'), {
+    names: ['app-branch'],
+    valid: false,
+  });
+
+  assert.deepEqual(await checkOnBranch('dep(READER-00000): bump eslint', 'reader-00042'), {
+    names: ['app-branch'],
+    valid: false,
+  });
+});
+
+test('a Dependabot branch requires dep with the reserved ID', async () => {
+  assert.equal(
+    (await checkOnBranch('dep(READER-00000): bump eslint', 'dependabot/npm_and_yarn/eslint-10'))
+      .valid,
+    true,
+  );
+
+  assert.deepEqual(
+    await checkOnBranch('feat(READER-00042): add settings', 'dependabot/npm_and_yarn/eslint-10'),
+    { names: ['app-branch'], valid: false },
+  );
+});
+
+test('other branches are rejected when a branch is provided', async () => {
+  for (const branch of [
+    'main',
+    '',
+    'reader-00000',
+    'reader-0042',
+    'READER-00042',
+    'other-00042',
+    'feat/reader-00042',
+  ]) {
+    assert.deepEqual(
+      await checkOnBranch('feat(READER-00042): add settings', branch),
+      { names: ['app-branch'], valid: false },
+      branch,
+    );
+  }
+});
+
+test('malformed subjects are reported once, by the subject rule', async () => {
+  assert.deepEqual(await checkOnBranch('add settings', 'reader-00042'), {
+    names: ['app-subject'],
+    valid: false,
+  });
+});
+
+test('rejects a branch that is not a string', () => {
+  for (const branch of [null, 42, ['reader-00042']]) {
+    assert.throws(() => createCommitlintConfig({ appName: 'READER', branch }), TypeError);
+  }
+});
+
 test('allows composing app-local history rules without losing shared validation', async () => {
   const shared = createCommitlintConfig({ appName: 'READER' });
   const mockLocalSequence = () => [false, 'Expected the next local number.'];

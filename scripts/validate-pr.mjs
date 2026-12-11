@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import repositoryConfig from '../commitlint.config.mjs';
+import { createRepositoryConfig } from '../commitlint.config.mjs';
 import { releaseNotes } from './release.mjs';
 
 const packageNames = ['eslint-config', 'prettier-config', 'commitlint-config'];
@@ -81,7 +81,7 @@ export async function validatePullRequest({ branch, subjects, title }) {
     throw new Error('PR branches must use config-xxxxx with an ID from 00001 to 99999.');
   }
 
-  const config = await load(repositoryConfig);
+  const config = await load(createRepositoryConfig(branch));
 
   for (const [label, subject] of [
     ['PR title', title],
@@ -92,10 +92,11 @@ export async function validatePullRequest({ branch, subjects, title }) {
       plugins: config.plugins,
     });
 
-    const scope = branch.toUpperCase();
-
-    if (!result.valid || !subject.includes(`(${scope}): `)) {
-      throw new Error(`${label} must use type(${scope}): lowercase description: ${subject}`);
+    // Commitlint skips empty messages before custom rules run.
+    if (!result.valid || !subject.trim()) {
+      throw new Error(
+        `${label} must use type(${branch.toUpperCase()}): lowercase description: ${subject}`,
+      );
     }
   }
 }

@@ -12,6 +12,9 @@ Versions apply only to @cgcnnunes/commitlint-config.
 - Add the dep type for dependency updates, valid only with the reserved ID 00000, such as
   `dep(READER-00000): bump eslint`. ID 00000 remains invalid for every other type.
 - Allow subjects that end with a parenthesis, such as a squash-merge `(#109)` suffix.
+- Add an optional `branch` option. When set, a `reader-00042` branch requires scope `READER-00042`,
+  a `dependabot/*` branch requires `dep(READER-00000)`, dep is rejected on other branches, and any
+  other branch name is rejected. Omit it to check the subject format only.
 
 ## 0.1.0 (2026-11-10)
 

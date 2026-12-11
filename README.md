@@ -93,8 +93,10 @@ Change appName for each app, in uppercase, for example MY-APP. This accepts
 Allowed types are feat, chore, refactor, fix and doc with exactly five digits (00001-99999), plus
 dep for dependency updates with the reserved ID 00000, such as `dep(READER-00000): bump eslint`. A
 lowercase initial description of at most 120 characters is required; the type and scope do not count
-towards the limit. Subjects may end with a parenthesis, such as a squash-merge `(#109)` suffix. This
-checks format only, not increasing numbers, branch naming or which branches may use dep.
+towards the limit. Subjects may end with a parenthesis, such as a squash-merge `(#109)` suffix. Pass
+the optional `branch` (for example from `COMMIT_BRANCH` in CI or `git symbolic-ref` in a hook) to
+also require the scope to match a `reader-00042` branch and `dep(READER-00000)` on `dependabot/*`
+branches; see the package README. It never checks increasing numbers.
 
 To retain an app's local history rule, compose both plugins and rules:
 
@@ -184,12 +186,12 @@ PR. Allowed types are feat, chore, refactor, fix and doc; descriptions start wit
 letter and must be at most 120 characters.
 
 Only this repository uses appName CONFIG. Consumer apps keep their own appName and local Git
-policies; the published Commitlint factory does not enforce branches or allocate IDs. Repository PR
-validation checks branch names, PR titles and every non-merge commit introduced by the PR.
-Git-generated merge commits are excluded. Existing merged history is not rewritten or retroactively
-checked. There are no installed Git hooks. CI runs npm run verify on PRs and main pushes; configure
-branch protection to require Validate separately. Squash merges should retain the validated PR
-title.
+policies; the published Commitlint factory checks branches only when given one and never allocates
+IDs. Repository PR validation checks branch names, PR titles and every non-merge commit introduced
+by the PR. Git-generated merge commits are excluded. Existing merged history is not rewritten or
+retroactively checked. There are no installed Git hooks. CI runs npm run verify on PRs and main
+pushes; configure branch protection to require Validate separately. Squash merges should retain the
+validated PR title.
 
 ### One-time account and workflow setup
 
