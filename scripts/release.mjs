@@ -98,8 +98,13 @@ async function requestJson(url, authenticated = false) {
   return response.json();
 }
 
+// npm can take several minutes to make a newly published version visible.
+export const VERIFICATION_ATTEMPTS = 40;
+
+export const VERIFICATION_PAUSE_MS = 15_000;
+
 async function waitForPublication(url, request, pause) {
-  const attempts = 6;
+  const attempts = VERIFICATION_ATTEMPTS;
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
     let problem = 'version is not visible yet';
@@ -128,9 +133,11 @@ async function waitForPublication(url, request, pause) {
       throw new Error(`npm version is still missing after ${attempts} verification attempts.`);
     }
 
-    console.warn(`npm verification ${attempt}/${attempts}: ${problem}; retrying in 5 seconds.`);
+    console.warn(
+      `npm verification ${attempt}/${attempts}: ${problem}; retrying in ${VERIFICATION_PAUSE_MS / 1000} seconds.`,
+    );
 
-    await pause(5_000);
+    await pause(VERIFICATION_PAUSE_MS);
   }
 }
 
