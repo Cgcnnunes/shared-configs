@@ -5,7 +5,7 @@ const DEPENDENCY_BRANCH = /^dependabot\//u;
 const HEADER_PARTS = /^([a-z]+)\(([^)\r\n]*)\):/u;
 
 function branchRule(appName, branch) {
-  const featureBranch = new RegExp(`^${appName.toLowerCase()}-(?!00000)[0-9]{5}$`, 'u');
+  const featureBranch = new RegExp(`^${appName.toLowerCase()}-[0-9]{5}$`, 'u');
   const dependencyScope = `${appName}-00000`;
 
   return ({ header }) => {
@@ -28,7 +28,7 @@ function branchRule(appName, branch) {
     if (!featureBranch.test(branch)) {
       return [
         false,
-        `Branch "${branch}" must be named ${appName.toLowerCase()}-xxxxx (00001-99999) or dependabot/*.`,
+        `Branch "${branch}" must be named ${appName.toLowerCase()}-xxxxx (00000-99999) or dependabot/*.`,
       ];
     }
 
@@ -52,18 +52,23 @@ export function createCommitlintConfig({ appName, branch } = {}) {
   }
 
   const pattern = new RegExp(
-    `^(?:(?:feat|chore|refactor|fix|doc)\\(${appName}-(?!00000)[0-9]{5}\\)|dep\\(${appName}-00000\\)): ([a-z][^\\r\\n]*)$`,
+    `^(?:(?:feat|chore|refactor|fix|doc)\\(${appName}-[0-9]{5}\\)|dep\\(${appName}-00000\\)): ([^\\r\\n]*)$`,
     'u',
   );
 
   const rules = {
     'app-subject': ({ header }) => {
       const description = typeof header === 'string' ? pattern.exec(header)?.[1] : undefined;
+      // The description may start with a digit, symbol or space, but not an uppercase letter.
+      const first = description?.trimStart()[0];
 
       return [
-        description !== undefined && [...description].length <= MAXIMUM_DESCRIPTION_LENGTH,
-        `Use feat|chore|refactor|fix|doc(${appName}-00001): lowercase description, or ` +
-          `dep(${appName}-00000) for dependency updates; ID 00001-99999, maximum ` +
+        first !== undefined &&
+          first === first.toLowerCase() &&
+          [...description].length <= MAXIMUM_DESCRIPTION_LENGTH,
+        `Use feat|chore|refactor|fix|doc(${appName}-00001): description not starting with an ` +
+          'uppercase letter, or ' +
+          `dep(${appName}-00000) for dependency updates; ID 00000-99999, maximum ` +
           `${MAXIMUM_DESCRIPTION_LENGTH} description characters.`,
       ];
     },

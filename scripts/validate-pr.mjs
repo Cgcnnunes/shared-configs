@@ -105,9 +105,7 @@ export async function validatePullRequest({ branch, subjects, title }) {
 
     // Commitlint skips empty messages before custom rules run.
     if (!result.valid || !subject.trim()) {
-      throw new Error(
-        `${label} must use type(${branch.toUpperCase()}): lowercase description: ${subject}`,
-      );
+      throw new Error(`${label} must use type(${branch.toUpperCase()}): description: ${subject}`);
     }
   }
 }

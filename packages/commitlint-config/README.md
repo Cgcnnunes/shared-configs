@@ -25,13 +25,14 @@ dep(READER-00000): bump eslint from 9 to 10
 
 Rules:
 
-- Types: feat, chore, refactor, fix, doc, with an ID from 00001 to 99999.
+- Types: feat, chore, refactor, fix, doc, with an ID from 00000 to 99999.
 - Dependency updates use type dep with the reserved ID 00000, for example as a Dependabot
-  `commit-message.prefix`. ID 00000 is valid only for dep, and dep accepts no other ID.
+  `commit-message.prefix`. dep accepts no other ID.
 - Required scope: the configured app name plus a hyphen and exactly five digits.
 - App names contain uppercase ASCII letters/digits and single internal hyphens; start with a letter.
-- Description starts with an ASCII lowercase letter and has at most 120 characters. The type and
-  scope do not count towards this limit.
+- Description must not be blank or start with an uppercase letter; it may start with a lowercase
+  letter, a digit, a symbol or a space (`add settings`, `2fa support`). It has at most 120
+  characters; the type and scope do not count towards this limit.
 - Subjects may end with a parenthesis, such as a squash-merge `(#109)` suffix.
 - Bodies and footers are allowed. Merge/revert/fixup subjects and breaking-change `!` syntax are not
   exempt; use a valid subject and a BREAKING CHANGE footer.
@@ -52,7 +53,7 @@ export default createCommitlintConfig({ appName: 'READER', branch });
 
 With `branch` set:
 
-- Branch `reader-00042` (lowercase app name, ID 00001-99999) requires scope `READER-00042`; dep is
+- Branch `reader-00042` (lowercase app name, ID 00000-99999) requires scope `READER-00042`; dep is
   rejected.
 - Branches starting with `dependabot/` require `dep(READER-00000)`.
 - Any other branch, including `main`, is rejected. Do not pass `branch` when linting commits that

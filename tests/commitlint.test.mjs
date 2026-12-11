@@ -20,13 +20,7 @@ test('repository config requires config scopes without changing consumer prefixe
 
   assert.equal((await lint('fix(CONFIG-00003): update scopes', config.rules, options)).valid, true);
 
-  for (const scope of [
-    'SHARED-CONFIGS-00003',
-    'READER-00003',
-    'config-00003',
-    'CONFIG-0003',
-    'CONFIG-00000',
-  ]) {
+  for (const scope of ['SHARED-CONFIGS-00003', 'READER-00003', 'config-00003', 'CONFIG-0003']) {
     assert.equal(
       (await lint(`fix(${scope}): update scopes`, config.rules, options)).valid,
       false,
@@ -45,6 +39,8 @@ test('allows every supported type, bodies, footers and both ID boundaries', asyn
   }
 
   assert.equal((await check('fix(READER-99999): handle failure')).valid, true);
+
+  assert.equal((await check('feat(READER-00000): add settings')).valid, true);
 
   assert.equal(
     (await check('feat(READER-00002): add settings\n\nDetails.\n\nBREAKING CHANGE: new settings'))
@@ -103,15 +99,17 @@ test('rejects malformed or exempt-looking subjects', async () => {
     'feat(OTHER-00001): add settings',
     'feat(reader-00001): add settings',
     'feat(Reader-00001): add settings',
-    'feat(READER-00000): add settings',
     'feat(READER-0001): add settings',
     'feat(READER-000001): add settings',
     'feat(READER-abcde): add settings',
     'feat: add settings',
     'feat(READER-00001)!: add settings',
     'feat(READER-00001): Add settings',
-    'feat(READER-00001):  add settings',
+    'feat(READER-00001):  Add settings',
+    'feat(READER-00001): Éditer settings',
     'feat(READER-00001): ',
+    'feat(READER-00001):    ',
+    'feat(READER-00001):add settings',
     'Merge branch main',
     'Revert "feat(READER-00001): add settings"',
     'fixup! feat(READER-00001): add settings',
@@ -126,8 +124,22 @@ test('allows a trailing parenthesis such as a squash-merge PR number', async () 
   assert.equal((await check('fix(READER-00001): handle the edge case)')).valid, true);
 });
 
-test('only the description needs a lowercase initial letter', async () => {
-  assert.equal((await check('feat(READER-00001): add API settings')).valid, true);
+test('a description may start with anything except an uppercase letter', async () => {
+  for (const description of [
+    'add API settings',
+    '2fa support',
+    '2FA support',
+    '-- remove the flag',
+    '`npm ci` in the release job',
+    ' add settings',
+    'éditer settings',
+  ]) {
+    assert.equal(
+      (await check(`feat(READER-00001): ${description}`)).valid,
+      true,
+      JSON.stringify(description),
+    );
+  }
 });
 
 test('documents Commitlint skipping an empty message before custom rules run', async () => {
@@ -189,6 +201,18 @@ test('a feature branch requires its own uppercase scope', async () => {
   });
 });
 
+test('branch and ID 00000 work for every type, as for any other ID', async () => {
+  assert.equal(
+    (await checkOnBranch('feat(READER-00000): add settings', 'reader-00000')).valid,
+    true,
+  );
+
+  assert.deepEqual(await checkOnBranch('dep(READER-00000): bump eslint', 'reader-00000'), {
+    names: ['app-branch'],
+    valid: false,
+  });
+});
+
 test('a Dependabot branch requires dep with the reserved ID', async () => {
   assert.equal(
     (await checkOnBranch('dep(READER-00000): bump eslint', 'dependabot/npm_and_yarn/eslint-10'))
@@ -206,7 +230,6 @@ test('other branches are rejected when a branch is provided', async () => {
   for (const branch of [
     'main',
     '',
-    'reader-00000',
     'reader-0042',
     'READER-00042',
     'other-00042',

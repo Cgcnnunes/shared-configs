@@ -93,13 +93,14 @@ export default createCommitlintConfig({ appName: 'READER' });
 
 Change appName for each app, in uppercase, for example MY-APP. This accepts
 `feat(READER-00001): add settings` or, for MY-APP, `fix(MY-APP-00042): handle an expired session`.
-Allowed types are feat, chore, refactor, fix and doc with exactly five digits (00001-99999), plus
-dep for dependency updates with the reserved ID 00000, such as `dep(READER-00000): bump eslint`. A
-lowercase initial description of at most 120 characters is required; the type and scope do not count
-towards the limit. Subjects may end with a parenthesis, such as a squash-merge `(#109)` suffix. Pass
-the optional `branch` (for example from `COMMIT_BRANCH` in CI or `git symbolic-ref` in a hook) to
-also require the scope to match a `reader-00042` branch and `dep(READER-00000)` on `dependabot/*`
-branches; see the package README. It never checks increasing numbers.
+Allowed types are feat, chore, refactor, fix and doc with exactly five digits (00000-99999), plus
+dep for dependency updates with the reserved ID 00000, such as `dep(READER-00000): bump eslint`. The
+description must not be blank or start with an uppercase letter (`2fa support` is fine) and has at
+most 120 characters; the type and scope do not count towards the limit. Subjects may end with a
+parenthesis, such as a squash-merge `(#109)` suffix. Pass the optional `branch` (for example from
+`COMMIT_BRANCH` in CI or `git symbolic-ref` in a hook) to also require the scope to match a
+`reader-00042` branch and `dep(READER-00000)` on `dependabot/*` branches; see the package README. It
+never checks increasing numbers.
 
 To retain an app's local history rule, compose both plugins and rules:
 
@@ -272,7 +273,7 @@ you, do every step up to merging the pull request, then ask the owner to do the 
    ```
 
 9. **Commit and push.** The scope is the branch name in uppercase, the type is one of feat, chore,
-   refactor, fix or doc, and the description starts with a lowercase letter:
+   refactor, fix or doc, and the description must not start with an uppercase letter:
 
    ```sh
    git add -A
@@ -438,8 +439,8 @@ slash. Allocate one unused ID per branch/PR by checking local/remote branches an
 subjects; use the next unused number. Keep that ID, in uppercase, for every commit on the branch and
 the PR title: for branch `config-00008`, use `feat(CONFIG-00008): add a preset` or
 `fix(CONFIG-00008): correct a preset`. Do not increment the ID for subsequent commits in the same
-PR. Allowed types are feat, chore, refactor, fix and doc; descriptions start with a lowercase ASCII
-letter and must be at most 120 characters.
+PR. Allowed types are feat, chore, refactor, fix and doc; descriptions must not start with an
+uppercase letter and must be at most 120 characters.
 
 Only this repository uses appName CONFIG. Consumer apps keep their own appName and local Git
 policies; the published Commitlint factory checks branches only when given one and never allocates
