@@ -13,10 +13,9 @@ does not change consumer repositories automatically.
 ## Status and compatibility
 
 Each package has an independent version and its own [changelog](CHANGELOG.md). Initial versions are
-all 0.1.0, but future versions do not need to match. Packages are not published yet; the
-installation examples below become available only after the first npm publication. Owning the GitHub
-username does not establish npm scope ownership. Confirm access to the cgcnnunes npm account before
-publishing.
+all 0.1.0, but future versions do not need to match. All three packages are published on npm at
+0.1.0. Owning the GitHub username does not establish npm scope ownership. Confirm access to the
+cgcnnunes npm account before publishing.
 
 Requires Node 24.x LTS (`>=24.0.0 <25.0.0`), npm 10+, and ESM configuration files. Tested tool
 majors: ESLint 10, Prettier 3 and Commitlint 21. TypeScript must be >=4.8.4 and <6.1.0;
@@ -379,12 +378,14 @@ release with that package's changelog entry:
 | @cgcnnunes/prettier-config   | 0.1.1           | prettier-config-v0.1.1   |
 | @cgcnnunes/commitlint-config | 0.1.1           | commitlint-config-v0.1.1 |
 
-Multiple tags can point to the same commit. GitHub releases are not marked as the repository-wide
-"latest" release because packages have independent versions. npm receives the package version, not
-the Git tag; stable publications use npm's `latest` dist-tag. Release runs are serialized per
-package; active runs are not cancelled by later dispatches. The concurrency queue retains up to 100
-pending runs per package; additional runs are cancelled when that queue is full. Different packages
-can release in parallel. Duplicate normal dispatches fail the existing-version checks rather than
+Multiple tags can point to the same commit. Because packages have independent versions, the workflow
+creates GitHub releases with `--latest=false` so no release claims to be the repository-wide latest.
+GitHub still labels one release **Latest** when none is marked explicitly, so ignore that label: use
+each package's tags or npm to find its newest version. npm receives the package version, not the Git
+tag; stable publications use npm's `latest` dist-tag. Release runs are serialized per package;
+active runs are not cancelled by later dispatches. The concurrency queue retains up to 100 pending
+runs per package; additional runs are cancelled when that queue is full. Different packages can
+release in parallel. Duplicate normal dispatches fail the existing-version checks rather than
 republishing.
 
 Consumers can update just the released package:
