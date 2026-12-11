@@ -92,8 +92,10 @@ export async function validatePullRequest({ branch, subjects, title }) {
       plugins: config.plugins,
     });
 
-    if (!result.valid || !subject.includes(`(${branch}): `)) {
-      throw new Error(`${label} must use type(${branch}): lowercase description: ${subject}`);
+    const scope = branch.toUpperCase();
+
+    if (!result.valid || !subject.includes(`(${scope}): `)) {
+      throw new Error(`${label} must use type(${scope}): lowercase description: ${subject}`);
     }
   }
 }

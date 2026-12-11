@@ -13,9 +13,9 @@ does not change consumer repositories automatically.
 ## Status and compatibility
 
 Each package has an independent version and its own [changelog](CHANGELOG.md). Initial versions are
-all 0.1.0, but future versions do not need to match. All three packages are published on npm at
-0.1.0. Owning the GitHub username does not establish npm scope ownership. Confirm access to the
-cgcnnunes npm account before publishing.
+all 0.1.0, but future versions do not need to match. Current versions: eslint-config 0.1.0,
+prettier-config 0.1.0 and commitlint-config 1.0.0. Owning the GitHub username does not establish npm
+scope ownership. Confirm access to the cgcnnunes npm account before publishing.
 
 Requires Node 24.x LTS (`>=24.0.0 <25.0.0`), npm 10+, and ESM configuration files. Tested tool
 majors: ESLint 10, Prettier 3 and Commitlint 21. TypeScript must be >=4.8.4 and <6.1.0;
@@ -31,7 +31,7 @@ consumer workflows are not provided. This repository includes a manual per-packa
 After publication:
 
 ```sh
-npm install --save-dev --save-exact @cgcnnunes/eslint-config@0.1.0 @cgcnnunes/prettier-config@0.1.0 @cgcnnunes/commitlint-config@0.1.0
+npm install --save-dev --save-exact @cgcnnunes/eslint-config@0.1.0 @cgcnnunes/prettier-config@0.1.0 @cgcnnunes/commitlint-config@1.0.0
 npm install --save-dev eslint@10 prettier@3 @commitlint/cli@21 globals@17 typescript@~6.0.3
 ```
 
@@ -85,19 +85,21 @@ Create commitlint.config.mjs:
 ```js
 import { createCommitlintConfig } from '@cgcnnunes/commitlint-config';
 
-export default createCommitlintConfig({ appName: 'reader' });
+export default createCommitlintConfig({ appName: 'READER' });
 ```
 
-Change appName for each app, for example my-app. This accepts `feat(reader-00001): add settings` or,
-for my-app, `fix(my-app-00042): handle an expired session`. Allowed types are feat, chore, refactor,
-fix and doc; exactly five digits (00001-99999), a lowercase initial description and a maximum
-120-character subject are required. No trailing wrapper parenthesis. This checks format only, not
-increasing numbers or branch naming.
+Change appName for each app, in uppercase, for example MY-APP. This accepts
+`feat(READER-00001): add settings` or, for MY-APP, `fix(MY-APP-00042): handle an expired session`.
+Allowed types are feat, chore, refactor, fix and doc with exactly five digits (00001-99999), plus
+dep for dependency updates with the reserved ID 00000, such as `dep(READER-00000): bump eslint`. A
+lowercase initial description of at most 120 characters is required; the type and scope do not count
+towards the limit. Subjects may end with a parenthesis, such as a squash-merge `(#109)` suffix. This
+checks format only, not increasing numbers, branch naming or which branches may use dep.
 
 To retain an app's local history rule, compose both plugins and rules:
 
 ```js
-const shared = createCommitlintConfig({ appName: 'reader' });
+const shared = createCommitlintConfig({ appName: 'READER' });
 
 export default {
   ...shared,
@@ -114,7 +116,7 @@ Importing a package does not install hooks or make CI enforce rules. Configure c
 range or squash PR title in CI. For a manual check:
 
 ```sh
-echo "feat(reader-00001): add settings" | npx --no-install commitlint
+echo "feat(READER-00001): add settings" | npx --no-install commitlint
 ```
 
 ## Develop and validate
@@ -175,13 +177,13 @@ modified unit tests.
 
 Use branches named `config-xxxxx`, with exactly five digits from 00001 to 99999 and no prefix or
 slash. Allocate one unused ID per branch/PR by checking local/remote branches and existing commit
-subjects; use the next unused number. Keep that ID for every commit on the branch and the PR title:
-for branch `config-00008`, use `feat(config-00008): add a preset` or
-`fix(config-00008): correct a preset`. Do not increment the ID for subsequent commits in the same
+subjects; use the next unused number. Keep that ID, in uppercase, for every commit on the branch and
+the PR title: for branch `config-00008`, use `feat(CONFIG-00008): add a preset` or
+`fix(CONFIG-00008): correct a preset`. Do not increment the ID for subsequent commits in the same
 PR. Allowed types are feat, chore, refactor, fix and doc; descriptions start with a lowercase ASCII
-letter and the complete subject must be at most 120 characters.
+letter and must be at most 120 characters.
 
-Only this repository uses appName config. Consumer apps keep their own appName and local Git
+Only this repository uses appName CONFIG. Consumer apps keep their own appName and local Git
 policies; the published Commitlint factory does not enforce branches or allocate IDs. Repository PR
 validation checks branch names, PR titles and every non-merge commit introduced by the PR.
 Git-generated merge commits are excluded. Existing merged history is not rewritten or retroactively

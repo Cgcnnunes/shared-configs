@@ -184,14 +184,14 @@ test('lockfile mismatches and unstable versions fail validation', () => {
   }
 });
 
-test('one branch ID is shared by the PR title and every commit', async () => {
+test('one uppercase branch ID is shared by the PR title and every commit', async () => {
   await validatePullRequest({
     branch: 'config-00008',
     subjects: [
-      'feat(config-00008): add policy validation',
-      'fix(config-00008): handle invalid titles',
+      'feat(CONFIG-00008): add policy validation',
+      'fix(CONFIG-00008): handle invalid titles (#12)',
     ],
-    title: 'feat(config-00008): enforce branch identification',
+    title: 'feat(CONFIG-00008): enforce branch identification',
   });
 });
 
@@ -205,7 +205,7 @@ for (const branch of [
 ]) {
   test(`rejects invalid PR branch ${branch}`, async () => {
     await assert.rejects(
-      validatePullRequest({ branch, subjects: [], title: 'feat(config-00008): add policy' }),
+      validatePullRequest({ branch, subjects: [], title: 'feat(CONFIG-00008): add policy' }),
       /PR branches/u,
     );
   });
@@ -213,10 +213,11 @@ for (const branch of [
 
 for (const subject of [
   '',
-  'feat(config-00009): add policy',
-  'feat(config-00008): Add policy',
-  'ci(config-00008): add policy',
-  'feat(config-00008): add policy)',
+  'feat(CONFIG-00009): add policy',
+  'feat(CONFIG-00008): Add policy',
+  'ci(CONFIG-00008): add policy',
+  'feat(config-00008): add policy',
+  'dep(CONFIG-00000): bump eslint',
 ]) {
   test(`rejects invalid or mismatched title and commit: ${subject}`, async () => {
     await assert.rejects(
@@ -227,8 +228,8 @@ for (const subject of [
     await assert.rejects(
       validatePullRequest({
         branch: 'config-00008',
-        subjects: ['feat(config-00008): add policy', subject],
-        title: 'feat(config-00008): add policy',
+        subjects: ['feat(CONFIG-00008): add policy', subject],
+        title: 'feat(CONFIG-00008): add policy',
       }),
       /Commit 2/u,
     );

@@ -1,6 +1,6 @@
 {
   "name": "@cgcnnunes/commitlint-config",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Commitlint factory for app-specific five-digit commit scopes.",
   "type": "module",
   "license": "UNLICENSED",

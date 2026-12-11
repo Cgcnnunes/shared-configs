@@ -1,3 +1,3 @@
 import { createCommitlintConfig } from '@cgcnnunes/commitlint-config';
 
-export default createCommitlintConfig({ appName: 'config' });
+export default createCommitlintConfig({ appName: 'CONFIG' });

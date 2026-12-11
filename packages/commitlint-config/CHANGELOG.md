@@ -4,6 +4,15 @@ Versions apply only to @cgcnnunes/commitlint-config.
 
 ## Unreleased
 
+## 1.0.0 (2026-12-11)
+
+- **Breaking:** appName must be uppercase (for example READER or MY-APP), and scopes use it as
+  written: `feat(READER-00001): add settings`. Lowercase app names and scopes are rejected.
+- **Breaking:** the 120-character limit now applies to the description only, not the whole subject.
+- Add the dep type for dependency updates, valid only with the reserved ID 00000, such as
+  `dep(READER-00000): bump eslint`. ID 00000 remains invalid for every other type.
+- Allow subjects that end with a parenthesis, such as a squash-merge `(#109)` suffix.
+
 ## 0.1.0 (2026-11-10)
 
 - Require Node >=24.0.0 <25.0.0 (24.x LTS).
