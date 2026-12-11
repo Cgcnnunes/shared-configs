@@ -17,7 +17,7 @@ version, add a dependency or publish a new package.
 
 Each package has an independent version and its own [changelog](CHANGELOG.md). Initial versions are
 all 0.1.0, but future versions do not need to match. Current versions: eslint-config 0.1.0,
-prettier-config 0.1.0 and commitlint-config 1.0.0. Owning the GitHub username does not establish npm
+prettier-config 1.0.0 and commitlint-config 1.0.0. Owning the GitHub username does not establish npm
 scope ownership. Confirm access to the cgcnnunes npm account before publishing.
 
 Requires Node 24.x LTS (`>=24.0.0 <25.0.0`), npm 10+, and ESM configuration files. Tested tool
@@ -34,7 +34,7 @@ consumer workflows are not provided. This repository includes a manual per-packa
 After publication:
 
 ```sh
-npm install --save-dev --save-exact @cgcnnunes/eslint-config@0.1.0 @cgcnnunes/prettier-config@0.1.0 @cgcnnunes/commitlint-config@1.0.0
+npm install --save-dev --save-exact @cgcnnunes/eslint-config@0.1.0 @cgcnnunes/prettier-config@1.0.0 @cgcnnunes/commitlint-config@1.0.0
 npm install --save-dev eslint@10 prettier@3 @commitlint/cli@21 globals@17 typescript@~6.0.3
 ```
 
