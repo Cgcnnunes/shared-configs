@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import repositoryConfig from '../commitlint.config.mjs';
+import { createRepositoryConfig } from '../commitlint.config.mjs';
 import { releaseNotes } from './release.mjs';
 
 const packageNames = ['eslint-config', 'prettier-config', 'commitlint-config'];
@@ -36,6 +36,17 @@ export function validatePackageReleases({ body, packages }) {
     const { baseChangelog, baseVersion, changelog, lockVersion, version } = packages[name];
     const type = selected[0];
     const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
+
+    // A package that does not exist on the base branch is added and prepared in one PR.
+    if (baseVersion === null) {
+      if (type !== 'Initial release' || version !== '0.1.0' || lockVersion !== version) {
+        throw new Error(`${name}: a new package must select Initial release at version 0.1.0.`);
+      }
+
+      releaseNotes(changelog, version);
+
+      continue;
+    }
 
     if (
       !stableVersion.test(baseVersion) ||
@@ -81,7 +92,7 @@ export async function validatePullRequest({ branch, subjects, title }) {
     throw new Error('PR branches must use config-xxxxx with an ID from 00001 to 99999.');
   }
 
-  const config = await load(repositoryConfig);
+  const config = await load(createRepositoryConfig(branch));
 
   for (const [label, subject] of [
     ['PR title', title],
@@ -92,8 +103,9 @@ export async function validatePullRequest({ branch, subjects, title }) {
       plugins: config.plugins,
     });
 
-    if (!result.valid || !subject.includes(`(${branch}): `)) {
-      throw new Error(`${label} must use type(${branch}): lowercase description: ${subject}`);
+    // Commitlint skips empty messages before custom rules run.
+    if (!result.valid || !subject.trim()) {
+      throw new Error(`${label} must use type(${branch.toUpperCase()}): description: ${subject}`);
     }
   }
 }
@@ -121,18 +133,29 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
 
   const readAt = (sha, path) =>
     execFileSync('git', ['show', `${sha}:${path}`], { encoding: 'utf8' });
+  const existsAt = (sha, path) => {
+    try {
+      execFileSync('git', ['cat-file', '-e', `${sha}:${path}`], { stdio: 'ignore' });
+
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const lock = JSON.parse(readAt(pullRequest.head.sha, 'package-lock.json'));
   const packages = Object.fromEntries(
     packageNames.map((name) => {
       const path = `packages/${name}`;
-      const base = JSON.parse(readAt(pullRequest.base.sha, `${path}/package.json`));
+      const isNew = !existsAt(pullRequest.base.sha, `${path}/package.json`);
       const head = JSON.parse(readAt(pullRequest.head.sha, `${path}/package.json`));
 
       return [
         name,
         {
-          baseChangelog: readAt(pullRequest.base.sha, `${path}/CHANGELOG.md`),
-          baseVersion: base.version,
+          baseChangelog: isNew ? null : readAt(pullRequest.base.sha, `${path}/CHANGELOG.md`),
+          baseVersion: isNew
+            ? null
+            : JSON.parse(readAt(pullRequest.base.sha, `${path}/package.json`)).version,
           changelog: readAt(pullRequest.head.sha, `${path}/CHANGELOG.md`),
           lockVersion: lock.packages[path]?.version,
           version: head.version,

@@ -108,7 +108,7 @@ export default [
     writeFileSync(
       join(directory, 'commitlint.config.mjs'),
       `import { createCommitlintConfig } from '@cgcnnunes/commitlint-config';
-export default createCommitlintConfig({ appName: 'consumer-app' });
+export default createCommitlintConfig({ appName: 'CONSUMER-APP' });
 `,
     );
 
@@ -134,9 +134,12 @@ export default createCommitlintConfig({ appName: 'consumer-app' });
 
     writeFileSync(join(directory, 'invalid.mjs'), 'export var message = "bad";\n');
 
-    writeFileSync(join(directory, 'valid-commit.txt'), 'feat(consumer-app-00001): add settings\n');
+    writeFileSync(join(directory, 'valid-commit.txt'), 'feat(CONSUMER-APP-00001): add settings\n');
 
-    writeFileSync(join(directory, 'invalid-commit.txt'), 'feat(reader-00001): add settings\n');
+    writeFileSync(
+      join(directory, 'invalid-commit.txt'),
+      'feat(consumer-app-00001): add settings\n',
+    );
 
     writeFileSync(join(directory, 'format.mjs'), 'export const message="hello"\r\n');
 
@@ -151,7 +154,13 @@ import type { UserConfig } from '@commitlint/types';
 import type { Config } from 'prettier';
 const js: Linter.Config[] = createJavaScriptConfig({ globals: { console: 'readonly' } });
 const ts: Linter.Config[] = createTypeScriptConfig({ tsconfigRootDir: '/consumer' });
-const commits: UserConfig = createCommitlintConfig({ appName: 'consumer-app' });
+const commits: UserConfig = createCommitlintConfig({ appName: 'CONSUMER-APP' });
+const branchCommits: UserConfig = createCommitlintConfig({
+  appName: 'CONSUMER-APP',
+  branch: 'consumer-app-00001',
+});
+// @ts-expect-error A branch is a string.
+createCommitlintConfig({ appName: 'CONSUMER-APP', branch: 42 });
 const format: Config = prettier;
 // @ts-expect-error App names are required.
 createCommitlintConfig({});
@@ -159,7 +168,7 @@ createCommitlintConfig({});
 createTypeScriptConfig({});
 // @ts-expect-error A file selection is an array.
 createJavaScriptConfig({ files: 'src/*.js' });
-export { js, ts, commits, format };
+export { js, ts, commits, branchCommits, format };
 `,
     );
 
