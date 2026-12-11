@@ -1,4 +1,4 @@
-name: Validate
+name: PR validation
 
 on:
   pull_request:
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   validate:
+    name: PR validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

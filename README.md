@@ -285,9 +285,10 @@ you, do every step up to merging the pull request, then ask the owner to do the 
     `gh pr create --title "feat(CONFIG-00042): add the new option"`. In the PR description, tick
     exactly one box per package: your version type for the package you changed, and **No release**
     for every other package.
-11. **Wait for the Validate check to pass**, get the PR reviewed, then merge it. Fix anything
-    Validate reports by pushing more commits to the same branch, with the same `CONFIG-00042` scope.
-12. **Wait for Validate to pass on main** after the merge (GitHub → Actions → Validate).
+11. **Wait for the PR validation check to pass**, get the PR reviewed, then merge it. Fix anything
+    PR validation reports by pushing more commits to the same branch, with the same `CONFIG-00042`
+    scope.
+12. **Wait for PR validation to pass on main** after the merge (GitHub → Actions → PR validation).
 
 The remaining steps are done by the npm account owner.
 
@@ -406,7 +407,7 @@ Find out which kind of dependency you need before installing anything:
 
 5. Run `npm install` to add the package to `package-lock.json`, then `npm run verify`.
 6. Commit, push and open a PR as in Guide 1, steps 9 to 12. Select **Initial release** for the new
-   package and **No release** for the others. Merge it once Validate passes.
+   package and **No release** for the others. Merge it once PR validation passes.
 7. **Publish it by hand the first time** (npm account owner only). The release workflow cannot
    publish a package that does not exist on npm yet. From the merged main:
 
@@ -447,8 +448,8 @@ policies; the published Commitlint factory checks branches only when given one a
 IDs. Repository PR validation checks branch names, PR titles and every non-merge commit introduced
 by the PR. Git-generated merge commits are excluded. Existing merged history is not rewritten or
 retroactively checked. There are no installed Git hooks. CI runs npm run verify on PRs and main
-pushes; configure branch protection to require Validate separately. Squash merges should retain the
-validated PR title.
+pushes; configure branch protection to require PR validation separately. Squash merges should retain
+the validated PR title.
 
 ### One-time account and workflow setup
 
@@ -624,8 +625,8 @@ npm run verify. It rejects non-main runs, dirty worktrees, inconsistent manifest
 unprepared changelogs, and existing npm versions, tags or GitHub releases. Only stable x.y.z
 versions are supported; prereleases are intentionally not handled.
 
-The separate Validate workflow also runs on PRs and pushes to main. Release does not wait for or
-inspect that workflow's result: its own full verification is the publication gate. Wait for the
+The separate PR validation workflow also runs on PRs and pushes to main. Release does not wait for
+or inspect that workflow's result: its own full verification is the publication gate. Wait for the
 main-push validation to succeed before dispatching a release. Both use the same Node major and
 verification command, but the latest patch may change between runs.
 
