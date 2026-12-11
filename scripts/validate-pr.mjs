@@ -37,6 +37,17 @@ export function validatePackageReleases({ body, packages }) {
     const type = selected[0];
     const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 
+    // A package that does not exist on the base branch is added and prepared in one PR.
+    if (baseVersion === null) {
+      if (type !== 'Initial release' || version !== '0.1.0' || lockVersion !== version) {
+        throw new Error(`${name}: a new package must select Initial release at version 0.1.0.`);
+      }
+
+      releaseNotes(changelog, version);
+
+      continue;
+    }
+
     if (
       !stableVersion.test(baseVersion) ||
       !stableVersion.test(version) ||
@@ -124,18 +135,29 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
 
   const readAt = (sha, path) =>
     execFileSync('git', ['show', `${sha}:${path}`], { encoding: 'utf8' });
+  const existsAt = (sha, path) => {
+    try {
+      execFileSync('git', ['cat-file', '-e', `${sha}:${path}`], { stdio: 'ignore' });
+
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const lock = JSON.parse(readAt(pullRequest.head.sha, 'package-lock.json'));
   const packages = Object.fromEntries(
     packageNames.map((name) => {
       const path = `packages/${name}`;
-      const base = JSON.parse(readAt(pullRequest.base.sha, `${path}/package.json`));
+      const isNew = !existsAt(pullRequest.base.sha, `${path}/package.json`);
       const head = JSON.parse(readAt(pullRequest.head.sha, `${path}/package.json`));
 
       return [
         name,
         {
-          baseChangelog: readAt(pullRequest.base.sha, `${path}/CHANGELOG.md`),
-          baseVersion: base.version,
+          baseChangelog: isNew ? null : readAt(pullRequest.base.sha, `${path}/CHANGELOG.md`),
+          baseVersion: isNew
+            ? null
+            : JSON.parse(readAt(pullRequest.base.sha, `${path}/package.json`)).version,
           changelog: readAt(pullRequest.head.sha, `${path}/CHANGELOG.md`),
           lockVersion: lock.packages[path]?.version,
           version: head.version,

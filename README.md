@@ -4,6 +4,9 @@ Versioned tooling packages for applications owned by Cgcnnunes. Each application
 published version and keeps its runtime, deployment and Git-history policies local. This repository
 does not change consumer repositories automatically.
 
+New to this repository? Start with the [step-by-step guides](#step-by-step-guides) to release a new
+version, add a dependency or publish a new package.
+
 | Package                      | Purpose                                                   |
 | ---------------------------- | --------------------------------------------------------- |
 | @cgcnnunes/eslint-config     | JavaScript and strict, type-aware TypeScript flat configs |
@@ -175,6 +178,259 @@ Preserve production interface keys through explicit mappings, for example
 that invoke real implementations do not need either prefix. Follow this convention for all new and
 modified unit tests.
 
+## Step-by-step guides
+
+Follow these guides in order, without skipping steps. Each links to the detailed rules further down
+if you want to know why a step exists. The examples change `@cgcnnunes/prettier-config` on branch
+`config-00042`; replace the package name, branch ID and versions with your own.
+
+### Before you start (once per computer)
+
+1. Install [fnm](https://github.com/Schniz/fnm) and Node 24, which also gives you npm 11:
+
+   ```powershell
+   fnm install 24
+   fnm env --shell powershell | Out-String | Invoke-Expression
+   fnm use 24
+   node --version   # v24.x
+   npm --version    # 11.x; older npm versions do not have the npm trust command
+   ```
+
+   Run `fnm use 24` again in every new terminal before using npm in this repository.
+
+2. Install the [GitHub CLI](https://cli.github.com/) and sign in with `gh auth login`.
+3. Clone the repository and install its dependencies with `npm ci`.
+
+Only the npm account owner (cgcnnunes) can publish packages and approve releases. If that is not
+you, do every step up to merging the pull request, then ask the owner to do the publishing steps.
+
+### Guide 1: change a package and release a new version
+
+1. **Start from the latest main.**
+
+   ```sh
+   git switch main
+   git pull --ff-only
+   npm ci
+   ```
+
+2. **Pick the next branch ID.** List the IDs already used and take the next unused number:
+
+   ```sh
+   git fetch --all
+   git branch -a
+   git log --all --format=%s | grep -oiE 'config-[0-9]{5}' | sort -u | tail -1
+   ```
+
+   If the highest ID is `00041`, create branch `config-00042`:
+
+   ```sh
+   git switch -c config-00042
+   ```
+
+3. **Make your change** in `packages/<package>/`, and add or update tests in `tests/`.
+4. **Describe the change** in the package's `CHANGELOG.md`, under `## Unreleased`. Write it for the
+   people who use the package: what changes for them, and what they must do.
+5. **Decide the version type.** Ask: "could an app that passes today fail after upgrading?"
+
+   | Version | When                                                                          | Example         |
+   | ------- | ----------------------------------------------------------------------------- | --------------- |
+   | Major   | Yes: a new rule on by default, a changed default, a dropped Node/tool version | `1.4.2 → 2.0.0` |
+   | Minor   | No, and something new is added that apps can choose to use                    | `1.4.2 → 1.5.0` |
+   | Patch   | No, it only fixes something                                                   | `1.4.2 → 1.4.3` |
+
+   Even while a package is below 1.0.0, breaking changes are Major. If you are unsure, choose Major.
+   If you only change this repository (tests, docs, workflows) and not what a package ships, there
+   is no new version: skip steps 6 and 7 and select **No release** in step 10.
+
+6. **Bump the version** of that one package only (here a minor bump):
+
+   ```sh
+   npm version minor --workspace @cgcnnunes/prettier-config --no-git-tag-version
+   ```
+
+   This updates the package's `package.json` and the root `package-lock.json`. Never edit other
+   packages' versions.
+
+7. **Date the changelog.** Rename the notes you wrote under `## Unreleased` into a heading with the
+   new version and today's date, and keep an empty `## Unreleased` above it:
+
+   ```md
+   ## Unreleased
+
+   ## 0.2.0 (2026-12-11)
+
+   - Add the new option.
+   ```
+
+8. **Check everything locally.** All three commands must succeed:
+
+   ```sh
+   npm run lint:fix
+   npm run format
+   npm run verify
+   ```
+
+9. **Commit and push.** The scope is the branch name in uppercase, the type is one of feat, chore,
+   refactor, fix or doc, and the description starts with a lowercase letter:
+
+   ```sh
+   git add -A
+   git commit -m "feat(CONFIG-00042): add the new option"
+   git push -u origin config-00042
+   ```
+
+10. **Open a pull request** with the same kind of title, for example with
+    `gh pr create --title "feat(CONFIG-00042): add the new option"`. In the PR description, tick
+    exactly one box per package: your version type for the package you changed, and **No release**
+    for every other package.
+11. **Wait for the Validate check to pass**, get the PR reviewed, then merge it. Fix anything
+    Validate reports by pushing more commits to the same branch, with the same `CONFIG-00042` scope.
+12. **Wait for Validate to pass on main** after the merge (GitHub → Actions → Validate).
+
+The remaining steps are done by the npm account owner.
+
+13. **First automated release of this package only:** connect the package to the release workflow.
+    Run this once per package, at most 2 days before step 14, because npm expires the connection if
+    it is not used within 2 days. Later releases skip this step.
+
+    ```sh
+    npm trust github @cgcnnunes/prettier-config --file release.yml --repo Cgcnnunes/shared-configs --env npm --allow-publish
+    ```
+
+    npm asks you to confirm with two-factor authentication in your browser. Check the result with
+    `npm trust list @cgcnnunes/prettier-config`.
+
+14. **Publish.** On GitHub, open Actions → **Release package** → **Run workflow**. Choose branch
+    `main`, choose the package, leave **recover** unchecked, and start it. Approve the `npm`
+    environment deployment when GitHub asks. Or, from a terminal:
+
+    ```sh
+    gh workflow run release.yml --ref main -f package=prettier-config -f recover=false
+    ```
+
+15. **Check the release.** The run must succeed, and all of these must show the new version:
+
+    ```sh
+    npm view @cgcnnunes/prettier-config version
+    git fetch --tags && git tag --list "prettier-config-v*"
+    gh release list
+    ```
+
+    If the run failed after publishing, do not publish again: follow
+    [Recover a partial release](#recover-a-partial-release).
+
+16. **Use the new version in an app** through a normal pull request in that app:
+
+    ```sh
+    npm install --save-dev --save-exact @cgcnnunes/prettier-config@0.2.0
+    ```
+
+### Guide 2: add or upgrade a dependency
+
+Find out which kind of dependency you need before installing anything:
+
+| Kind                       | What it is                                                      | Example              | New version? |
+| -------------------------- | --------------------------------------------------------------- | -------------------- | ------------ |
+| Package `dependencies`     | Code a package imports; installed automatically for apps        | an ESLint plugin     | Yes          |
+| Package `peerDependencies` | A tool the app installs itself, in a range the package supports | `eslint`, `prettier` | Yes          |
+| Root `devDependencies`     | Tools only this repository uses, for tests and checks           | `js-yaml`            | No           |
+
+1. Follow Guide 1, steps 1 and 2, to update main and create a branch.
+2. Install or upgrade it.
+   - A package dependency:
+
+     ```sh
+     npm install eslint-plugin-example@^1.2.0 --workspace @cgcnnunes/eslint-config
+     ```
+
+   - A peer dependency: edit the `peerDependencies` range in the package's `package.json` by hand,
+     then run `npm install`. Apps must install the tool themselves, so add it to the install command
+     in [Use in an app](#use-in-an-app).
+   - A tool for this repository only, from the repository root:
+
+     ```sh
+     npm install --save-dev js-yaml@^4.3.2
+     ```
+
+   To see what can be upgraded, run `npm outdated`. Upgrade one dependency at a time.
+
+3. Run `npm run verify`. Read the dependency's changelog for breaking changes.
+4. Choose the version type with Guide 1, step 5. A new or upgraded package dependency that changes
+   lint or format results is Major; one that changes nothing for apps is a Patch. Narrowing or
+   dropping a peer range (for example no longer supporting ESLint 9) is Major; widening it (also
+   supporting a new major) is Minor. A root devDependency is always **No release**.
+5. Continue with Guide 1 from step 4 (or from step 8 for No release). Commit the changed
+   `package.json` files together with `package-lock.json`.
+
+### Guide 3: add a new package and publish it for the first time
+
+1. **Check that the name is free** on npm. This must print a 404 error:
+
+   ```sh
+   npm view @cgcnnunes/example-config
+   ```
+
+2. Follow Guide 1, steps 1 and 2, to update main and create a branch.
+3. **Create the package folder** `packages/example-config/` by copying `packages/prettier-config/`.
+   Then edit each file:
+   - `package.json`: change `name`, `description`, `repository.directory`, `exports`, `files` and
+     the dependencies. Keep `"version": "0.1.0"`, `"license": "UNLICENSED"`, `"type": "module"`,
+     `engines` and `publishConfig`.
+   - `index.mjs` and `index.d.ts`: the configuration and its TypeScript types.
+   - `README.md`: how an app installs and uses it.
+   - `CHANGELOG.md`: a dated first entry, with an empty Unreleased section above it:
+
+     ```md
+     # Changelog
+
+     Versions apply only to @cgcnnunes/example-config.
+
+     ## Unreleased
+
+     ## 0.1.0 (2026-12-11)
+
+     - Add the example configuration.
+     ```
+
+   - `LICENSE`: keep it unchanged.
+
+4. **Register the package name** in every list that names the packages:
+   - `scripts/release.mjs` and `scripts/validate-pr.mjs`: the package lists at the top of each file.
+   - `.github/workflows/release.yml`: the `package` input's options.
+   - `.github/pull_request_template.md`: a new block of five release-type checkboxes.
+   - `tests/runtime.test.mjs`, `tests/packaging.mjs` and `tests/pr-policy.test.mjs`: the package
+     lists, plus a test that installs and uses the new package.
+   - This README: the package table at the top and [Use in an app](#use-in-an-app).
+
+5. Run `npm install` to add the package to `package-lock.json`, then `npm run verify`.
+6. Commit, push and open a PR as in Guide 1, steps 9 to 12. Select **Initial release** for the new
+   package and **No release** for the others. Merge it once Validate passes.
+7. **Publish it by hand the first time** (npm account owner only). The release workflow cannot
+   publish a package that does not exist on npm yet. From the merged main:
+
+   ```powershell
+   git switch main
+   git pull --ff-only
+   npm ci
+   npm run verify
+   npm login --registry=https://registry.npmjs.org/ --auth-type=web
+   npm whoami --registry=https://registry.npmjs.org/
+   npm publish --workspace @cgcnnunes/example-config --access public
+   ```
+
+   npm can take a few minutes before the new package shows up in `npm view`.
+
+8. **Create its tag and GitHub release** without publishing again: run **Release package** for the
+   new package with **recover** checked, and approve it.
+
+   ```sh
+   gh workflow run release.yml --ref main -f package=example-config -f recover=true
+   ```
+
+9. From its next version on, release it with Guide 1. Step 13 (`npm trust`) applies to its first
+   automated release.
+
 ## Releases and account setup
 
 Use branches named `config-xxxxx`, with exactly five digits from 00001 to 99999 and no prefix or
@@ -345,9 +601,10 @@ In the PR template, select exactly one release type for **each** package:
 
 PR validation compares base/head manifests and the head lockfile against these selections and
 requires dated, nonempty changelog notes for every release selection. Initial release is allowed
-only while the base changelog still marks 0.1.0 as an unreleased initial version. Select No release
-for unaffected packages. Changes may accumulate under Unreleased without publishing. Checkboxes
-neither edit files nor trigger publication: prepare the bumps yourself using
+only while the base changelog still marks 0.1.0 as an unreleased initial version, or for a package
+that does not exist on the base branch yet; a new package must be added at 0.1.0 with dated notes.
+Select No release for unaffected packages. Changes may accumulate under Unreleased without
+publishing. Checkboxes neither edit files nor trigger publication: prepare the bumps yourself using
 `npm version major|minor|patch --workspace <package> --no-git-tag-version`.
 
 The committed version determines both npm's version and the package-specific Git tag:

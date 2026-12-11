@@ -34,6 +34,38 @@ function releaseFixture(selections = {}) {
   return { body, packages };
 }
 
+test('a package that is new in the PR is added as an Initial release of 0.1.0', () => {
+  const input = releaseFixture({ 'eslint-config': 'Initial release' });
+
+  Object.assign(input.packages['eslint-config'], {
+    baseChangelog: null,
+    baseVersion: null,
+    changelog: '## Unreleased\n\n## 0.1.0 (2026-12-11)\n\n- Initial.\n',
+    lockVersion: '0.1.0',
+    version: '0.1.0',
+  });
+
+  assert.doesNotThrow(() => validatePackageReleases(input));
+
+  for (const [type, version, changelog] of [
+    ['No release', '0.1.0', '## 0.1.0 (2026-12-11)\n\n- Initial.\n'],
+    ['Initial release', '1.0.0', '## 1.0.0 (2026-12-11)\n\n- Initial.\n'],
+    ['Initial release', '0.1.0', '## 0.1.0 (unreleased initial version)\n\n- Initial.\n'],
+  ]) {
+    const invalid = releaseFixture({ 'eslint-config': type });
+
+    Object.assign(invalid.packages['eslint-config'], {
+      baseChangelog: null,
+      baseVersion: null,
+      changelog,
+      lockVersion: version,
+      version,
+    });
+
+    assert.throws(() => validatePackageReleases(invalid), undefined, `${type} ${version}`);
+  }
+});
+
 test('repository-only PRs select No release for every package', () => {
   assert.doesNotThrow(() => validatePackageReleases(releaseFixture()));
 });
