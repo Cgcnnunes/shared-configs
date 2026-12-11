@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   release:
+    name: Publish the selected package
     runs-on: ubuntu-latest
     environment: npm
     permissions:

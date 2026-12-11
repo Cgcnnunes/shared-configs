@@ -32,9 +32,15 @@ test('version selection, install enforcement and package metadata agree', () => 
   }
 });
 
+// Each workflow file and the job in it that installs and verifies the repository.
+const workflowJobs = [
+  ['execute-pr-validation', 'validate'],
+  ['release', 'release'],
+];
+
 test('validation and release select the latest patch from the same version file', () => {
-  for (const name of ['validate', 'release']) {
-    const job = workflow(name).jobs[name];
+  for (const [file, name] of workflowJobs) {
+    const job = workflow(file).jobs[name];
     const setup = job.steps.filter((step) => step.uses?.startsWith('actions/setup-node@'));
 
     assert.equal(setup.length, 1);
@@ -58,8 +64,8 @@ test('release concurrency serializes only the selected package without cancellin
 });
 
 test('workflows cache npm downloads by lockfile without skipping clean installs', () => {
-  for (const name of ['validate', 'release']) {
-    const { steps } = workflow(name).jobs[name];
+  for (const [file, name] of workflowJobs) {
+    const { steps } = workflow(file).jobs[name];
     const setup = steps.find((step) => step.uses?.startsWith('actions/setup-node@'));
     const install = steps.filter((step) => step.run?.startsWith('npm ci'));
 
@@ -90,7 +96,7 @@ test('release keeps explicit recovery separate from automatic retry detection', 
 });
 
 test('PR policy checks include title edits and have commit history available', () => {
-  const validation = workflow('validate');
+  const validation = workflow('execute-pr-validation');
   const { steps } = validation.jobs.validate;
   const policy = steps.find((step) => step.run === 'node scripts/validate-pr.mjs');
   const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
